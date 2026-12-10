@@ -369,11 +369,11 @@
     },
     {
       "$type": "StandaloneComment",
-      "comment": "@defgroup MetalRender Apple Metal Rendering\n@version Metal rendering was added in version 1.5.\n@{"
+      "comment": "@defgroup MetalRender Apple Metal Rendering\n@version Metal buffer rendering was added in version 1.5.\n\nImages can be passed to a Metal plug-in in one of two ways: as Metal\nbuffers (id<MTLBuffer>), negotiated with\n::kOfxImageEffectPropMetalRenderSupported, or as Metal textures\n(id<MTLTexture>), negotiated with\n::kOfxImageEffectPropMetalTextureSupported. The two capabilities are\nindependent; a host or plug-in may support either, both or neither.\nFor each action the host chooses one of the paths both sides support\nand signals its choice with ::kOfxImageEffectPropMetalEnabled (buffers)\nor ::kOfxImageEffectPropMetalTextureEnabled (textures).\n@{"
     },
     {
       "$type": "Item",
-      "comment_above": "@brief Indicates whether a host or plug-in can support Metal render\n\n    - Valid Values -\n      - \"false\"  - the host or plug-in does not support Metal render\n      - \"true\"   - the host or plug-in can support Metal render\n\nAn instance inherits the value set on the plug-in descriptor until the plug-in sets this property on the instance; a host must not substitute its own default at the instance level.\n\n    @propdef\n    type: enum\n    dimension: 1\n    values:\n      - \"false\"\n      - \"true\"\n      - needed\n    introduced: \"1.5\"",
+      "comment_above": "@brief Indicates whether a host or plug-in can support Metal buffer render\n(images passed as id<MTLBuffer>)\n\n    - Valid Values -\n      - \"false\"  - the host or plug-in does not support Metal buffer render\n      - \"true\"   - the host or plug-in can support Metal buffer render\n\nTexture handover is declared separately with\n::kOfxImageEffectPropMetalTextureSupported; this property covers Metal\nbuffers only.\n\nAn instance inherits the value set on the plug-in descriptor until the plug-in sets this property on the instance; a host must not substitute its own default at the instance level.\n\n    @propdef\n    type: enum\n    dimension: 1\n    values:\n      - \"false\"\n      - \"true\"\n      - needed\n    introduced: \"1.5\"",
       "item": {
         "$type": "Define",
         "name": "kOfxImageEffectPropMetalRenderSupported",
@@ -385,7 +385,7 @@
     },
     {
       "$type": "Item",
-      "comment_above": "@brief Indicates that a plug-in SHOULD use Metal render in\nthe current action\n\n   If a plug-in and host have both set\n   kOfxImageEffectPropMetalRenderSupported=\"true\" then the host MAY\n   set this property to indicate that it is passing images as Metal\n   buffers.\n\n   - Valid Values\n      - 0 indicates that the kOfxImagePropData of each image of each clip\n          is a CPU memory pointer.\n      - 1 indicates that the kOfxImagePropData of each image of each clip\n\t      is a Metal id<MTLBuffer>.\n\n    @propdef\n    type: bool\n    dimension: 1\n    introduced: \"1.5\"",
+      "comment_above": "@brief Indicates that a plug-in SHOULD use Metal buffer render in\nthe current action\n\n   If a plug-in and host have both set\n   kOfxImageEffectPropMetalRenderSupported=\"true\" then the host MAY\n   set this property to indicate that it is passing images as Metal\n   buffers (id<MTLBuffer>).\n\n   - Valid Values\n      - 0 indicates that the kOfxImagePropData of each image of each clip\n          is a CPU memory pointer, unless ::kOfxImageEffectPropMetalTextureEnabled\n          is 1, in which case it is a Metal id<MTLTexture>.\n      - 1 indicates that the kOfxImagePropData of each image of each clip\n\t      is a Metal id<MTLBuffer>.\n\n    @propdef\n    type: bool\n    dimension: 1\n    introduced: \"1.5\"",
       "item": {
         "$type": "Define",
         "name": "kOfxImageEffectPropMetalEnabled",
@@ -397,13 +397,37 @@
     },
     {
       "$type": "Item",
-      "comment_above": "@brief The command queue of Metal render\n\nThis property contains a pointer to the command queue to be used for\nMetal rendering (id<MTLCommandQueue>). In order to use it,\nreinterpret_cast<id<MTLCommandQueue>>(pointer) is needed.\n\nThe plug-in SHOULD ensure that its render action enqueues any\nasynchronous Metal operations onto the supplied queue.\n\nThe plug-in SHOULD NOT wait for final asynchronous operations to\ncomplete before returning from the render action.\n    \n    @propdef\n    type: pointer\n    dimension: 1\n    introduced: \"1.5\"",
+      "comment_above": "@brief The command queue of Metal render\n\nThis property contains a pointer to the command queue to be used for\nMetal rendering (id<MTLCommandQueue>). In order to use it,\nreinterpret_cast<id<MTLCommandQueue>>(pointer) is needed.\n\nThe same queue serves both Metal buffer render and Metal texture render,\nwhichever of ::kOfxImageEffectPropMetalEnabled or\n::kOfxImageEffectPropMetalTextureEnabled the host set for the action.\n\nThe plug-in SHOULD ensure that its render action enqueues any\nasynchronous Metal operations onto the supplied queue.\n\nThe plug-in SHOULD NOT wait for final asynchronous operations to\ncomplete before returning from the render action.\n    \n    @propdef\n    type: pointer\n    dimension: 1\n    introduced: \"1.5\"",
       "item": {
         "$type": "Define",
         "name": "kOfxImageEffectPropMetalCommandQueue",
         "value": {
           "$type": "StringLiteral",
           "value": "OfxImageEffectPropMetalCommandQueue"
+        }
+      }
+    },
+    {
+      "$type": "Item",
+      "comment_above": "@brief Indicates whether a host or plug-in can support Metal texture render\n\n    - Valid Values -\n      - \"false\"  - the host or plug-in does not support Metal texture render\n      - \"true\"   - the host or plug-in can support Metal texture render\n\nThis property adds a second way of passing images to a Metal plug-in: as\nMetal textures (id<MTLTexture>) instead of Metal buffers (id<MTLBuffer>).\nIt is independent of ::kOfxImageEffectPropMetalRenderSupported, which\ncovers Metal buffers only. A plug-in may declare buffers, textures, both or\nneither, and so may a host:\n\n  - buffers only: the host MAY set ::kOfxImageEffectPropMetalEnabled.\n  - textures only: the host MAY set ::kOfxImageEffectPropMetalTextureEnabled.\n  - both: the host chooses one of the two per action.\n  - neither: images are passed as CPU memory.\n\nFor a given action the host MUST set at most one of the two enabled\nproperties, and only for a path that both host and plug-in declared as\nsupported. A host that does not know this property ignores it and keeps\npassing images as before, as CPU memory or Metal buffers, so declaring\ntexture support does not change how a plug-in works with existing hosts.\nA plug-in that supports only textures appears to such a host as a plug-in\nwithout Metal support.\n\nThe plug-in sets this property on its descriptor in ::kOfxActionDescribe; it\ndefaults to \"false\". The host sets it on the host descriptor.\n\nAn instance inherits the value set on the plug-in descriptor until the plug-in sets this property on the instance; a host must not substitute its own default at the instance level.\n\n    @propdef\n    type: enum\n    dimension: 1\n    values:\n      - \"false\"\n      - \"true\"",
+      "item": {
+        "$type": "Define",
+        "name": "kOfxImageEffectPropMetalTextureSupported",
+        "value": {
+          "$type": "StringLiteral",
+          "value": "OfxImageEffectPropMetalTextureSupported"
+        }
+      }
+    },
+    {
+      "$type": "Item",
+      "comment_above": "@brief Indicates that a plug-in SHOULD use Metal texture render in\nthe current action\n\n   If a plug-in and host have both set\n   ::kOfxImageEffectPropMetalTextureSupported=\"true\" then the host MAY\n   set this property to indicate that it is passing images as Metal\n   textures. ::kOfxImageEffectPropMetalRenderSupported does not need to\n   be set for this.\n\n   This property is in the inArgs of ::kOfxImageEffectActionRender,\n   ::kOfxImageEffectActionBeginSequenceRender and\n   ::kOfxImageEffectActionEndSequenceRender.\n\n   - Valid Values\n      - 0 indicates that ::kOfxImagePropData of each image of each clip is\n          to be interpreted according to ::kOfxImageEffectPropMetalEnabled:\n          a Metal id<MTLBuffer> when that property is 1, otherwise a CPU\n          memory pointer.\n      - 1 indicates that ::kOfxImagePropData of each image of each clip\n          is a Metal id<MTLTexture>. ::kOfxImageEffectPropMetalEnabled MUST\n          be 0 in this case; a host MUST NOT set both properties to 1.\n\n   When this property is 1:\n\n   - ::kOfxImageEffectPropMetalCommandQueue holds the id<MTLCommandQueue>\n     the plug-in SHOULD encode its work onto, with the same rules as for\n     Metal buffers.\n   - The host owns the textures. The plug-in MUST NOT release them and\n     MUST NOT assume that the same textures are passed in the next\n     render. The host MUST keep them alive until the work the plug-in\n     enqueued on the command queue has completed.\n   - The textures follow the OpenFX coordinate convention: their origin is\n     the bottom left with y increasing upwards, consistent with\n     ::kOfxImagePropBounds, ::kOfxImagePropRegionOfDefinition, the regions\n     of interest and the render window. A plug-in works in OpenFX\n     coordinates throughout and does not need to flip.\n   - The MTLPixelFormat of a texture corresponds to\n     ::kOfxImageEffectPropPixelDepth and ::kOfxImageEffectPropComponents of\n     the image, as the memory layout does for CPU memory and Metal buffers:\n     for RGBA images ::kOfxBitDepthByte is MTLPixelFormatRGBA8Unorm,\n     ::kOfxBitDepthShort is MTLPixelFormatRGBA16Unorm, ::kOfxBitDepthHalf\n     is MTLPixelFormatRGBA16Float and ::kOfxBitDepthFloat is\n     MTLPixelFormatRGBA32Float; alpha-only images use the single-channel\n     R formats. Metal has no three-channel texture formats, so a host MUST\n     NOT pass ::kOfxImageComponentRGB images as textures. A host MUST NOT\n     pass a texture whose format does not match the depth and components\n     it reports. The plug-in MAY additionally read the format, dimensions\n     and usage from the MTLTexture.\n   - ::kOfxImagePropRowBytes has no meaning for a texture and is 0.\n   - Source textures MUST be readable from shaders; the output texture\n     MUST be writable from shaders.\n\n    @propdef\n    type: bool\n    dimension: 1",
+      "item": {
+        "$type": "Define",
+        "name": "kOfxImageEffectPropMetalTextureEnabled",
+        "value": {
+          "$type": "StringLiteral",
+          "value": "OfxImageEffectPropMetalTextureEnabled"
         }
       }
     },
@@ -441,7 +465,7 @@
     },
     {
       "$type": "Item",
-      "comment_above": "@brief Indicates that a plug-in SHOULD use OpenCL render in\nthe current action\n\n   If a plug-in and host have both set\n   kOfxImageEffectPropOpenCLRenderSupported=\"true\" or have both \n   set kOfxImageEffectPropOpenCLSupported=\"true\" then the host MAY\n   set this property to indicate that it is passing images as OpenCL\n   Buffers or Images.\n\n   When rendering using OpenCL Buffers, the cl_mem of the buffers are retrieved using ::kOfxImagePropData.\n   When rendering using OpenCL Images, the cl_mem of the images are retrieved using ::kOfxImageEffectPropOpenCLImage.\n   If both ::kOfxImageEffectPropOpenCLSupported (Buffers) and ::kOfxImageEffectPropOpenCLRenderSupported (Images) are\n   enabled by the plug-in, it should use ::kOfxImageEffectPropOpenCLImage to determine which is being used by the host.\n\n   - Valid Values\n      - 0 indicates that a plug-in SHOULD use OpenCL render in\n          the render action\n      - 1 indicates that a plug-in SHOULD NOT use OpenCL render in\n          the render action\n\n    @propdef\n    type: bool\n    dimension: 1\n    introduced: \"1.5\"",
+      "comment_above": "@brief Indicates that a plug-in SHOULD use OpenCL render in\nthe current action\n\n   If a plug-in and host have both set\n   kOfxImageEffectPropOpenCLRenderSupported=\"true\" or have both \n   set kOfxImageEffectPropOpenCLSupported=\"true\" then the host MAY\n   set this property to indicate that it is passing images as OpenCL\n   Buffers or Images.\n\n   When rendering using OpenCL Buffers, the cl_mem of the buffers are retrieved using ::kOfxImagePropData.\n   When rendering using OpenCL Images, the cl_mem of the images are retrieved using ::kOfxImageEffectPropOpenCLImage.\n   If both ::kOfxImageEffectPropOpenCLSupported (Buffers) and ::kOfxImageEffectPropOpenCLRenderSupported (Images) are\n   enabled by the plug-in, it should use ::kOfxImageEffectPropOpenCLImage to determine which is being used by the host.\n\n   - Valid Values\n      - 0 indicates that a plug-in SHOULD NOT use OpenCL render in\n          the render action\n      - 1 indicates that a plug-in SHOULD use OpenCL render in\n          the render action\n\n    @propdef\n    type: bool\n    dimension: 1\n    introduced: \"1.5\"",
       "item": {
         "$type": "Define",
         "name": "kOfxImageEffectPropOpenCLEnabled",

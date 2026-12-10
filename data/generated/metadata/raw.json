@@ -37,6 +37,18 @@
         "size": 1
       }
     },
+    "kOfxImageClipPropDisplayTimeOffset": {
+      "type": {
+        "$type": "Simple",
+        "one_of": [
+          "double"
+        ]
+      },
+      "dimension": {
+        "$type": "Fixed",
+        "size": 1
+      }
+    },
     "kOfxImageClipPropFieldExtraction": {
       "type": {
         "$type": "StringEnum",
@@ -756,6 +768,37 @@
         "size": 1
       },
       "introduced": "1.5"
+    },
+    "kOfxImageEffectPropMetalTextureEnabled": {
+      "type": {
+        "$type": "Simple",
+        "one_of": [
+          "bool"
+        ]
+      },
+      "dimension": {
+        "$type": "Fixed",
+        "size": 1
+      }
+    },
+    "kOfxImageEffectPropMetalTextureSupported": {
+      "type": {
+        "$type": "StringEnum",
+        "one_of": [
+          {
+            "$type": "Literal",
+            "value": "false"
+          },
+          {
+            "$type": "Literal",
+            "value": "true"
+          }
+        ]
+      },
+      "dimension": {
+        "$type": "Fixed",
+        "size": 1
+      }
     },
     "kOfxImageEffectPropNoSpatialAwareness": {
       "type": {
@@ -2745,6 +2788,7 @@
         "kOfxImageClipPropColourspace": {},
         "kOfxImageClipPropConnected": {},
         "kOfxImageClipPropContinuousSamples": {},
+        "kOfxImageClipPropDisplayTimeOffset": {},
         "kOfxImageClipPropFieldExtraction": {},
         "kOfxImageClipPropFieldOrder": {},
         "kOfxImageClipPropIsMask": {},
@@ -2790,6 +2834,9 @@
           "host_optional": true
         },
         "kOfxImageEffectPropColourManagementStyle": {
+          "host_optional": true
+        },
+        "kOfxImageEffectPropMetalTextureSupported": {
           "host_optional": true
         },
         "kOfxImageEffectPropNoSpatialAwareness": {
@@ -2891,6 +2938,9 @@
           "host_optional": true
         },
         "kOfxImageEffectPropColourManagementStyle": {
+          "host_optional": true
+        },
+        "kOfxImageEffectPropMetalTextureSupported": {
           "host_optional": true
         },
         "kOfxImageEffectPropOpenCLSupported": {
@@ -3315,6 +3365,9 @@
         "kOfxImageEffectPropMetalRenderSupported": {
           "host_optional": true
         },
+        "kOfxImageEffectPropMetalTextureEnabled": {
+          "host_optional": true
+        },
         "kOfxImageEffectPropNoSpatialAwareness": {
           "host_optional": true
         },
@@ -3379,6 +3432,9 @@
           "host_optional": true
         },
         "kOfxImageEffectPropMetalRenderSupported": {
+          "host_optional": true
+        },
+        "kOfxImageEffectPropMetalTextureEnabled": {
           "host_optional": true
         },
         "kOfxImageEffectPropOpenCLCommandQueue": {
@@ -3503,6 +3559,9 @@
           "host_optional": true
         },
         "kOfxImageEffectPropMetalRenderSupported": {
+          "host_optional": true
+        },
+        "kOfxImageEffectPropMetalTextureEnabled": {
           "host_optional": true
         },
         "kOfxImageEffectPropNoSpatialAwareness": {
